@@ -1,5 +1,5 @@
 import {readFile,writeFile,mkdir,cp} from "node:fs/promises";
-const file={"index.html":"text/html","style.css":"text/css","app.js":"text/javascript","crypto.js":"text/javascript","api-base.js":"text/javascript","live-app.js":"text/javascript","live-crypto.js":"text/javascript"};
+const file={"index.html":"text/html","style.css":"text/css","app.js":"text/javascript","crypto.js":"text/javascript","api-base.js":"text/javascript","live-app.js":"text/javascript","live-crypto.js":"text/javascript","icon.svg":"image/svg+xml","homepage-qr.svg":"image/svg+xml","manifest.webmanifest":"application/manifest+json"};
 const assets={};for(const [name,mime] of Object.entries(file))assets["/"+name]={body:await readFile("public/"+name,"utf8"),mime:mime+"; charset=utf-8"};
 assets["/"]=assets["/index.html"];
 await writeFile("src/assets.generated.js","export const assets="+JSON.stringify(assets)+";\n");

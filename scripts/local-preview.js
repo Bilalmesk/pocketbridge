@@ -11,9 +11,9 @@ const DB={prepare(sql){return {bind(...params){const statement=db.prepare(sql);r
   async run(){return {meta:{changes:Number(statement.run(...params).changes)}}}
 }}}}};
 function rate(limit){let count=0,start=Date.now();return {async limit(){if(Date.now()-start>=60000){count=0;start=Date.now()}return {success:++count<=limit}}}}
-const assets={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/app.js":"app.js","/crypto.js":"crypto.js","/api-base.js":"api-base.js","/live-app.js":"live-app.js","/live-crypto.js":"live-crypto.js"};
+const assets={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/app.js":"app.js","/crypto.js":"crypto.js","/api-base.js":"api-base.js","/live-app.js":"live-app.js","/live-crypto.js":"live-crypto.js","/icon.svg":"icon.svg","/homepage-qr.svg":"homepage-qr.svg","/manifest.webmanifest":"manifest.webmanifest"};
 const ASSETS={async fetch(request){const file=assets[new URL(request.url).pathname];if(!file)return new Response("Not found",{status:404});
- const mime=file.endsWith(".html")?"text/html":file.endsWith(".css")?"text/css":"text/javascript";return new Response(await readFile(new URL("../public/"+file,import.meta.url)),{headers:{"content-type":mime+"; charset=utf-8"}})}};
+ const mime=file.endsWith(".html")?"text/html":file.endsWith(".css")?"text/css":file.endsWith(".svg")?"image/svg+xml":file.endsWith(".webmanifest")?"application/manifest+json":"text/javascript";return new Response(await readFile(new URL("../public/"+file,import.meta.url)),{headers:{"content-type":mime+"; charset=utf-8"}})}};
 const env={DB,ASSETS,CREATE_LIMIT:rate(10),READ_LIMIT:rate(120)};
 const server=http.createServer(async(req,res)=>{
  try{

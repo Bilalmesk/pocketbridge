@@ -37,3 +37,18 @@ test("GitHub Pages origin is allowed, arbitrary origins are rejected",async()=>{
  assert.equal(bad.status,403);assert.equal(bad.headers.get("access-control-allow-origin"),null);
  sql.close();
 });
+test("launcher assets are same-origin, homepage-only and relative for Pages",async()=>{
+ const origin="https://site.test";
+ const home=await worker.fetch(new Request(origin+"/"),{});
+ const html=await home.text();
+ assert.match(html,/src="\.\/homepage-qr\.svg"/);
+ assert.match(html,/href="\.\/manifest\.webmanifest"/);
+ assert.match(html,/href="#live-recv-pin"/);
+ assert.ok(home.headers.get("content-security-policy").includes("manifest-src 'self'"));
+ const image=await worker.fetch(new Request(origin+"/homepage-qr.svg"),{});
+ assert.equal(image.status,200);assert.match(image.headers.get("content-type"),/image\/svg\+xml/);
+ assert.match(await image.text(),/QR code for PocketBridge homepage/);
+ const manifest=await worker.fetch(new Request(origin+"/manifest.webmanifest"),{});
+ const m=await manifest.json();assert.equal(m.start_url,"./");assert.equal(m.scope,"./");
+ assert.equal(m.icons[0].src,"./icon.svg");
+});

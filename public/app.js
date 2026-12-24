@@ -35,3 +35,5 @@ $("receive").addEventListener("click",()=>busy($("receive"),$("recvstatus"),asyn
 $("copytext").addEventListener("click",()=>copy($("clear").value,$("recvstatus")));
 $("receivecode").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("receive").disabled)$("receive").click()});
 if(location.hash){try{$("receivecode").value=group(normalizeCode(decodeURIComponent(location.hash.slice(1))));history.replaceState(null,"",location.pathname+location.search);$("receivecode").focus()}catch{}}
+
+$("copy-home").addEventListener("click",()=>copy("https://is.gd/58sRtD",$("home-status")));

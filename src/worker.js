@@ -1,6 +1,6 @@
 import {liveApi} from "./live.js";
 const LIMIT=44100, MAX_CIPHER=32784;
-export const headers={"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'","permissions-policy":"camera=(),microphone=(),geolocation=()"};
+export const headers={"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'","permissions-policy":"camera=(),microphone=(),geolocation=()"};
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{...headers,"content-type":"application/json; charset=utf-8"}})}
 function valid64(s,min,max){
  if(typeof s!=="string"||s.length>Math.ceil(max/3)*4||!(/^[A-Za-z0-9+/]*={0,2}$/).test(s))return false;
