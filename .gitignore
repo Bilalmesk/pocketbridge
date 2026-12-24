@@ -1,9 +1,0 @@
-node_modules/
-.wrangler/
-.env*
-.dev.vars*
-dist/
-*.sqlite
-*.sqlite-*
-src/assets.generated.js
-.openai/hosting.json

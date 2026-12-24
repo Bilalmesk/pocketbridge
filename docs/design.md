@@ -1,7 +1,0 @@
-# PocketBridge
-A browser-based, account-free handoff between a phone, PC or tablet, even across different networks.
-
-## Design
-A QR-only or direct LAN transfer requires devices to be co-located and awake. A persistent URL shortener is easy but exposes the destination and does not support private text. A transient relay with browser encryption handles both links and text without accounts. Use one 16-character random code (80 bits), grouped for easy typing, or a link containing the code in its URL fragment. The shared code is the access capability; anyone with it can read before expiration. Do not share passwords, recovery codes or other high-value secrets. The host can still see metadata and must be trusted to serve unmodified client code.
-
-The sender browser derives independent lookup and encryption values from the code; AES-GCM encrypts the text. The relay stores only ciphertext, nonce, lookup hash and expiration. The recipient enters the code on the same website, fetches ciphertext, decrypts locally and explicitly copies text or opens a verified HTTP(S) URL. No automatic redirects. A 15-minute default expiry, optional 1-hour/24-hour TTLs; data bounded, never overwritten. Device/account pairing, files, shared clipboard history and automatic sync are outside v0.1. The app is deployable as a Cloudflare Worker with D1 and request rate limits; no account or paid service is needed by end users. Deployment is separate from source publication.
