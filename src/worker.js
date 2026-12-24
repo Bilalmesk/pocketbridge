@@ -1,3 +1,4 @@
+import {liveApi} from "./live.js";
 const LIMIT=44100, MAX_CIPHER=32784;
 export const headers={"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'","permissions-policy":"camera=(),microphone=(),geolocation=()"};
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{...headers,"content-type":"application/json; charset=utf-8"}})}
@@ -5,19 +6,19 @@ function valid64(s,min,max){
  if(typeof s!=="string"||s.length>Math.ceil(max/3)*4||!(/^[A-Za-z0-9+/]*={0,2}$/).test(s))return false;
  try{const d=atob(s);return d.length>=min&&d.length<=max&&btoa(d)===s}catch{return false}
 }
-async function readBody(req){
+export async function readBody(req){
  if(!req.body)throw Error("Missing body");
  const reader=req.body.getReader();let size=0;const chunks=[];
  try{for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>LIMIT){await reader.cancel();throw Error("Too large")}chunks.push(value)}}finally{reader.releaseLock()}
  const all=new Uint8Array(size);let offset=0;for(const chunk of chunks){all.set(chunk,offset);offset+=chunk.length}
  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(all));
 }
-export function createHandler(store,{now=Date.now,allow=async()=>false}={}){
+export function createHandler(store,{now=Date.now,allow=async()=>false,originAllowed=(req)=>req.headers.get("origin")===new URL(req.url).origin}={}){
  return async req=>{
   const url=new URL(req.url);const path=url.pathname;
   if(!["/api/drop","/api/read"].includes(path))return json({error:"Not found"},404);
   if(req.method!=="POST")return json({error:"POST required"},405);
-  if(req.headers.get("origin")!==url.origin)return json({error:"Origin refused"},403);
+  if(!originAllowed(req))return json({error:"Origin refused"},403);
   if(!(req.headers.get("content-type")||"").startsWith("application/json"))return json({error:"JSON required"},415);
   try{
    if(!await allow(req,path))return json({error:"Too many requests. Try shortly."},429);
@@ -47,14 +48,24 @@ export function d1(db){
    return existing?false:"full";
   },
   get(id){return db.prepare("SELECT iv,ciphertext,expires FROM drops WHERE lookup=?").bind(id).first()},
-  purge(time){return db.prepare("DELETE FROM drops WHERE expires <= ?").bind(time).run()}
+  async purge(time){await db.prepare("DELETE FROM drops WHERE expires <= ?").bind(time).run();await db.prepare("DELETE FROM live_transfers WHERE expires <= ?").bind(time).run()}
  };
 }
 export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname;
   if(path.startsWith("/api/")){
-   const allow=async(request,p)=>{const limiter=p==="/api/drop"?env.CREATE_LIMIT:env.READ_LIMIT;const ip=request.headers.get("CF-Connecting-IP");return Boolean(limiter&&ip&&(await limiter.limit({key:ip})).success)};
+   const allow=async(request,p)=>{const limiter=(p==="/api/drop"||p.endsWith("/create")||p.endsWith("/claim"))?env.CREATE_LIMIT:env.READ_LIMIT;const ip=request.headers.get("CF-Connecting-IP");return Boolean(limiter&&ip&&(await limiter.limit({key:ip})).success)};
+   if(path.startsWith("/api/live/")){
+    if(req.method!=="POST")return json({error:"POST required"},405);
+    if(req.headers.get("origin")!==new URL(req.url).origin)return json({error:"Origin refused"},403);
+    if(!(req.headers.get("content-type")||"").startsWith("application/json"))return json({error:"JSON required"},415);
+    try{
+     if(!await allow(req,path))return json({error:"Too many requests. Try shortly."},429);
+     let body;try{body=await readBody(req)}catch{return json({error:"Invalid or oversized request"},400)}
+     const r=await liveApi(env.DB,path.slice(10),body);return json(r.body,r.status);
+    }catch{return json({error:"Relay temporarily unavailable"},503)}
+   }
    return createHandler(d1(env.DB),{allow})(req);
   }
   const result=await env.ASSETS.fetch(req);

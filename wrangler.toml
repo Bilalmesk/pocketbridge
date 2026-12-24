@@ -16,6 +16,6 @@ simple = { limit = 10, period = 60 }
 [[ratelimits]]
 name = "READ_LIMIT"
 namespace_id = "1002"
-simple = { limit = 30, period = 60 }
+simple = { limit = 120, period = 60 }
 [triggers]
 crons = ["*/15 * * * *"]

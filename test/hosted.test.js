@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 import worker,{allow} from "../src/hosted.js";
 import {createCode,lookupFor,seal,unseal} from "../public/crypto.js";
 function fixture(){
- const sql=new DatabaseSync(":memory:");sql.exec(readFileSync(new URL("../drizzle/0000_drops.sql",import.meta.url),"utf8"));
+ const sql=new DatabaseSync(":memory:");sql.exec(readFileSync(new URL("../drizzle/0000_drops.sql",import.meta.url),"utf8"));sql.exec(readFileSync(new URL("../drizzle/0001_live.sql",import.meta.url),"utf8"));
  const DB={prepare(q){return {bind(...p){const s=sql.prepare(q);return {async first(){return s.get(...p)??null},async run(){return {meta:{changes:Number(s.run(...p).changes)}}}}}}},async batch(items){return Promise.all(items.map(x=>x.run()))}};
  return {sql,DB};
 }
@@ -26,4 +26,14 @@ test("hosted send rate limit is persistent and bounded per minute",async()=>{
  for(let i=0;i<10;i++)assert.equal(await allow(DB,req,"/api/drop",60000),true);
  assert.equal(await allow(DB,req,"/api/drop",60000),false);
  assert.equal(await allow(DB,req,"/api/drop",120000),true);sql.close();
+});
+test("GitHub Pages origin is allowed, arbitrary origins are rejected",async()=>{
+ const {sql,DB}=fixture(),env={DB};
+ const url="https://site.test/api/live/status";
+ const options={method:"OPTIONS",headers:{origin:"https://bilalmesk.github.io","access-control-request-method":"POST","access-control-request-headers":"content-type"}};
+ const r=await worker.fetch(new Request(url,options),env);
+ assert.equal(r.status,204);assert.equal(r.headers.get("access-control-allow-origin"),"https://bilalmesk.github.io");
+ const bad=await worker.fetch(new Request(url,{method:"OPTIONS",headers:{origin:"https://example.org"}}),env);
+ assert.equal(bad.status,403);assert.equal(bad.headers.get("access-control-allow-origin"),null);
+ sql.close();
 });

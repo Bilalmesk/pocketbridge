@@ -1,11 +1,8 @@
 import {createCode,normalizeCode,lookupFor,seal,unseal,safeLink} from "./crypto.js";
+import {request as api} from "./api-base.js";
 const $=id=>document.getElementById(id);
 let lastCode="";
 const group=c=>c.match(/.{4}/g).join("-");
-async function api(path,body){
- const res=await fetch("/api/"+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
- const data=await res.json();if(!res.ok)throw Error(data.error||"Transfer failed.");return data;
-}
 async function busy(button,status,work){
  button.disabled=true;status.textContent="Working…";
  try{await work();status.textContent=""}catch(e){status.textContent=e?.message||"Try again."}finally{button.disabled=false}
@@ -25,7 +22,7 @@ $("send").addEventListener("click",()=>busy($("send"),$("sendstatus"),async()=>{
  $("result").hidden=false;
 }));
 $("copycode").addEventListener("click",()=>{if(lastCode)copy(group(lastCode),$("sendstatus"))});
-$("copylink").addEventListener("click",()=>{if(lastCode)copy(location.origin+"/#"+group(lastCode),$("sendstatus"))});
+$("copylink").addEventListener("click",()=>{if(lastCode)copy(location.origin+location.pathname+"#"+group(lastCode),$("sendstatus"))});
 $("receive").addEventListener("click",()=>busy($("receive"),$("recvstatus"),async()=>{
  $("received").hidden=true;$("clear").value="";$("openlink").hidden=true;$("openlink").removeAttribute("href");
  const code=normalizeCode($("receivecode").value);
