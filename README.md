@@ -38,3 +38,10 @@ Open the resulting HTTPS origin on both devices. Check your Cloudflare account q
 - Cloudflare Worker routes only `/api/drop` and `/api/read`; validates JSON, size, origin and rate limits.
 - D1 persists the opaque ciphertext, IV, lookup and expiry; INSERT OR IGNORE prevents replacement.
 - See [design](docs/design.md).
+
+### Hosted edition
+PocketBridge is available at https://pocketbridge.creadv-5463.chatgpt.site. The source repository does not need to be public for the site to be accessible.
+
+The Sites-hosted adapter uses the same browser client and D1 relay with persistent per-minute SQL rate counters. It opportunistically deletes expired records during successful API calls; an expired code is never readable even before physical cleanup. The provider can retain backups or observe connection metadata. No raw IP or transfer code is stored by the application's rate counters. For this deployment only, the cleanup schedule is activity-driven instead of a cron. Tests cover the SQL-backed path and its rate limits. The private hosting project ID and credentials are not committed.
+
+To build the hosted Worker bundle locally, use `npm run build:hosted`. For a separate Sites environment, set its own `.openai/hosting.json` with its project ID and `"d1": "DB"`; the migration in `drizzle/` is included at build time. For ordinary Cloudflare self-hosting, use the original Wrangler instructions above.
